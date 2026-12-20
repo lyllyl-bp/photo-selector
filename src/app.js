@@ -409,17 +409,21 @@
     }
   }
 
+  function normKey(str) {
+    return String(str || "").normalize("NFC").toLowerCase();
+  }
+
   // --- Filtering & Sorting ---
   function computeVisiblePhotos() {
     const r = state.activeRound;
-    const q = state.searchQuery.trim().toLowerCase();
+    const q = normKey(state.searchQuery.trim());
 
     const list = state.photos.filter((p) => {
       const pr = getPhotoRound(p.relPath);
       if (pr < r - 1) return false;
       if (state.filter === "picked" && pr < r) return false;
       if (state.filter === "unpicked" && pr >= r) return false;
-      if (q && !p.fileName.toLowerCase().includes(q) && !p.relPath.toLowerCase().includes(q)) {
+      if (q && !normKey(p.fileName).includes(q) && !normKey(p.relPath).includes(q)) {
         return false;
       }
       return true;
@@ -1329,11 +1333,11 @@
         return;
       }
 
-      // Build filename fallback index (unique filenames) in case subfolders changed
+      // Build filename fallback index (NFC-normalized for Windows <-> macOS Korean filenames)
       const byFileName = new Map();
       const dupNames = new Set();
       for (const p of state.photos) {
-        const key = p.fileName.toLowerCase();
+        const key = normKey(p.fileName);
         if (byFileName.has(key)) {
           dupNames.add(key);
         } else {
@@ -1341,10 +1345,10 @@
         }
       }
 
-      // Build case-insensitive relPath index
-      const byRelLower = new Map();
+      // Build case-insensitive & NFC-normalized relPath index
+      const byRelNorm = new Map();
       for (const p of state.photos) {
-        byRelLower.set(p.relPath.toLowerCase(), p.relPath);
+        byRelNorm.set(normKey(p.relPath), p.relPath);
       }
 
       const rawSelections = data.selections || {};
@@ -1358,14 +1362,15 @@
         if (roundVal <= 0) continue;
 
         const normRel = rawKey.replace(/\\/g, "/");
+        const normRelKey = normKey(normRel);
         let targetRel = null;
 
         if (state.photoMap.has(normRel)) {
           targetRel = normRel;
-        } else if (byRelLower.has(normRel.toLowerCase())) {
-          targetRel = byRelLower.get(normRel.toLowerCase());
+        } else if (byRelNorm.has(normRelKey)) {
+          targetRel = byRelNorm.get(normRelKey);
         } else {
-          const fname = normRel.split("/").pop().toLowerCase();
+          const fname = normKey(normRel.split("/").pop());
           if (byFileName.has(fname) && !dupNames.has(fname)) {
             targetRel = byFileName.get(fname);
           }
