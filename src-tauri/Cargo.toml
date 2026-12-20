@@ -1,0 +1,30 @@
+[package]
+name = "photo-selector"
+version = "1.0.0"
+description = "Multi-round photo culling & selection desktop app"
+authors = ["Photo Selector"]
+edition = "2021"
+
+[lib]
+name = "photo_selector_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
+kamadak-exif = "0.5"
+walkdir = "2"
+tokio = { version = "1", features = ["sync"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 16
+lto = false
+opt-level = 3
+strip = true

@@ -1,0 +1,18 @@
+{
+  "name": "photo-selector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tauri v2 multi-round photo culling & selection desktop app",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "node scripts/tauri-run.js dev",
+    "build": "node scripts/tauri-run.js build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

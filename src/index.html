@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Selector — N차 사진 셀렉</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Application Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 12.2l2 2.2 4.2-4.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <span class="brand-name">Photo Selector</span>
+        </div>
+
+        <button id="btn-open-folder" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+          </svg>
+          <span>폴더 열기</span>
+        </button>
+
+        <div id="folder-pill" class="folder-pill hidden" title="클릭하여 탐색기에서 열기">
+          <span id="folder-path-text" class="folder-path-text"></span>
+          <span id="folder-count-badge" class="folder-count-badge">0장</span>
+        </div>
+
+        <label class="checkbox-inline" title="하위 디렉토리의 모든 사진을 한 화면에 플랫하게 불러옵니다">
+          <input type="checkbox" id="chk-subfolders" checked />
+          <span>하위 폴더 포함 (플랫)</span>
+        </label>
+      </div>
+
+      <div class="header-right">
+        <div class="btn-group">
+          <button id="btn-undo" class="btn btn-ghost btn-icon" title="실행 취소 (Ctrl+Z)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 14L4 9l5-5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button id="btn-redo" class="btn btn-ghost btn-icon" title="다시 실행 (Ctrl+Y)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 14l5-5-5-5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4 20v-7a4 4 0 0 1 4-4h12" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="btn-group">
+          <button id="btn-save-project" class="btn btn-ghost hidden" title="N차까지의 셀렉 결과를 JSON 파일로 저장 (Ctrl+S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="17 21 17 13 7 13 7 21" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="7 3 7 8 15 8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>셀렉 저장</span>
+          </button>
+          <button id="btn-load-project" class="btn btn-ghost" title="저장해 둔 N차 셀렉 결과 파일(.json) 불러오기 (Ctrl+L)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="14 2 14 8 20 8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M12 18v-6M9 15l3-3 3 3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>불러오기</span>
+          </button>
+        </div>
+
+        <button id="btn-export" class="btn btn-accent hidden" title="선택된 차수의 사진을 폴더로 복사 내보내기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" />
+            <polyline points="7 10 12 15 17 10" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="12" y1="15" x2="12" y2="3" stroke-linecap="round" />
+          </svg>
+          <span>내보내기</span>
+        </button>
+
+        <button id="btn-help" class="btn btn-ghost btn-icon" title="단축키 안내 (?)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" stroke-linecap="round" />
+            <circle cx="12" cy="17" r="0.5" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Multi-Round Pipeline Bar -->
+    <section id="pipeline-bar" class="pipeline-bar hidden">
+      <div class="pipeline-left">
+        <span class="pipeline-label">셀렉 단계</span>
+        <div id="round-tabs" class="round-tabs"></div>
+      </div>
+
+      <div class="pipeline-right">
+        <button id="btn-next-round" class="btn btn-emerald" disabled>
+          <span id="btn-next-round-label">2차 선택으로 넘어가기</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Toolbar (Filter, Sort, Zoom) -->
+    <section id="toolbar" class="toolbar hidden">
+      <div class="toolbar-left">
+        <div class="segmented" id="filter-segmented" role="tablist">
+          <button class="seg-btn active" data-filter="all">
+            후보 전체 <span id="count-all" class="seg-count">0</span>
+          </button>
+          <button class="seg-btn" data-filter="picked">
+            통과됨 <span id="count-picked" class="seg-count">0</span>
+          </button>
+          <button class="seg-btn" data-filter="unpicked">
+            미선택 <span id="count-unpicked" class="seg-count">0</span>
+          </button>
+        </div>
+
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.65" y2="16.65" stroke-linecap="round" />
+          </svg>
+          <input type="text" id="input-search" placeholder="파일명 검색..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <select id="select-sort" class="select-input" title="정렬 기준">
+          <option value="name-asc">파일명순 (플랫 A → Z)</option>
+          <option value="name-desc">파일명순 (플랫 Z → A)</option>
+          <option value="path-asc">폴더 경로순 (A → Z)</option>
+          <option value="date-desc">수정일 (최신순)</option>
+          <option value="date-asc">수정일 (오래된순)</option>
+          <option value="size-desc">용량 (큰순)</option>
+          <option value="round-desc">통과 차수순</option>
+        </select>
+
+        <button id="btn-fit-mode" class="btn btn-ghost btn-sm" title="썸네일 비율 표시 방식 전환 (전체 비율 / 꽉 채우기)">
+          <span id="fit-mode-label">비율 맞춤</span>
+        </button>
+
+        <div class="thumb-slider-wrap" title="썸네일 크기 조절">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <input type="range" id="slider-thumb-size" min="130" max="360" step="10" value="220" />
+        </div>
+
+        <button id="btn-select-all-visible" class="btn btn-ghost btn-sm" title="현재 화면에 보이는 사진을 모두 현재 차수 통과로 표시">
+          전체 통과
+        </button>
+        <button id="btn-clear-round" class="btn btn-ghost btn-sm btn-danger-hover" title="현재 차수 선택을 모두 해제">
+          차수 초기화
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Welcome / Landing Screen -->
+      <div id="welcome-view" class="welcome-view">
+        <div class="welcome-card">
+          <div class="welcome-emblem">
+            <svg viewBox="0 0 48 48" fill="none">
+              <rect x="4" y="4" width="40" height="40" rx="12" fill="#182234" stroke="#38bdf8" stroke-width="2" />
+              <circle cx="24" cy="24" r="11" stroke="#38bdf8" stroke-width="2.5" />
+              <path d="M19 24.5l3.5 3.8 7-7.8" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h1>단계별 사진 셀렉을 빠르고 정확하게</h1>
+          <p class="welcome-desc">
+            폴더의 사진을 썸네일과 고배율 확대 뷰어로 살펴보며<br />
+            <strong>1차 → 2차 → 3차 → N차</strong>까지 원하는 만큼 추려낼 수 있습니다.
+          </p>
+          <div class="welcome-actions">
+            <button id="btn-welcome-open" class="btn btn-primary btn-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+              </svg>
+              <span>사진 폴더 열기</span>
+            </button>
+            <button id="btn-welcome-load" class="btn btn-ghost btn-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round" />
+                <polyline points="14 2 14 8 20 8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M12 18v-6M9 15l3-3 3 3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>셀렉 파일 불러오기</span>
+            </button>
+          </div>
+
+          <div class="welcome-tips">
+            <div class="tip-item"><kbd>Space</kbd> / <kbd>P</kbd> 현재 차수 통과 토글</div>
+            <div class="tip-item"><kbd>Enter</kbd> 크게 확대 보기</div>
+            <div class="tip-item"><kbd>←</kbd> <kbd>→</kbd> 빠른 사진 이동</div>
+            <div class="tip-item"><kbd>C</kbd> 2장 나란히 비교</div>
+          </div>
+
+          <div id="recent-section" class="recent-section hidden">
+            <h3>최근 작업한 폴더</h3>
+            <div id="recent-list" class="recent-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <p id="loading-text">사진 폴더를 불러오는 중...</p>
+      </div>
+
+      <!-- Empty Filter State -->
+      <div id="empty-state" class="empty-state hidden">
+        <p id="empty-state-title" class="empty-title">표시할 사진이 없습니다.</p>
+        <p id="empty-state-sub" class="empty-sub"></p>
+        <button id="btn-empty-reset" class="btn btn-ghost hidden">필터 초기화</button>
+      </div>
+
+      <!-- Thumbnail Grid -->
+      <div id="grid-scroll" class="grid-scroll hidden">
+        <div id="photo-grid" class="photo-grid"></div>
+      </div>
+    </main>
+
+    <!-- Status Bar -->
+    <footer id="status-bar" class="status-bar hidden">
+      <div class="status-left">
+        <span id="status-round-summary">1차 선택 진행 중</span>
+        <span class="status-sep">·</span>
+        <span id="status-selection-ratio">0 / 0 통과 (0%)</span>
+      </div>
+      <div class="status-right">
+        <span id="status-save-indicator" class="save-indicator">자동 저장됨</span>
+        <span class="status-sep">·</span>
+        <span class="status-hint">Space: 통과 토글 · Enter: 확대 보기 · ←→↑↓: 이동</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Enlarged Lightbox Viewer -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="사진 확대 뷰어">
+    <div class="lb-topbar">
+      <div class="lb-info">
+        <span id="lb-index" class="lb-index">1 / 1</span>
+        <span id="lb-filename" class="lb-filename"></span>
+        <span id="lb-round-pill" class="lb-round-pill hidden"></span>
+        <span id="lb-exif" class="lb-exif"></span>
+      </div>
+
+      <div class="lb-controls">
+        <div class="zoom-bar">
+          <button id="lb-zoom-out" class="btn btn-ghost btn-icon-sm" title="축소 (-)">−</button>
+          <button id="lb-zoom-fit" class="btn btn-ghost btn-xs" title="화면 맞춤 (0)">맞춤</button>
+          <button id="lb-zoom-100" class="btn btn-ghost btn-xs" title="100% 원본 크기 (Z)">100%</button>
+          <button id="lb-zoom-200" class="btn btn-ghost btn-xs" title="200% 확대">200%</button>
+          <button id="lb-zoom-in" class="btn btn-ghost btn-icon-sm" title="확대 (+)">+</button>
+          <span id="lb-zoom-pct" class="zoom-pct">맞춤</span>
+        </div>
+
+        <button id="lb-btn-compare" class="btn btn-ghost btn-sm" title="2장 나란히 비교 모드 (C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="8" height="16" rx="1" />
+            <rect x="13" y="4" width="8" height="16" rx="1" />
+          </svg>
+          <span>비교 (C)</span>
+        </button>
+
+        <label class="checkbox-inline lb-autoadvance" title="통과 선택 시 자동으로 다음 사진으로 이동">
+          <input type="checkbox" id="chk-auto-advance" />
+          <span>자동 다음</span>
+        </label>
+
+        <button id="lb-btn-reveal" class="btn btn-ghost btn-icon-sm" title="탐색기에서 파일 위치 열기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+        </button>
+
+        <button id="lb-btn-close" class="btn btn-ghost btn-icon-sm" title="닫기 (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round" />
+            <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="lb-stage-wrap" class="lb-stage-wrap">
+      <button id="lb-nav-prev" class="lb-nav-btn lb-nav-prev" title="이전 사진 (←)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="15 18 9 12 15 6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <!-- Primary Viewport -->
+      <div id="lb-viewport-primary" class="lb-viewport">
+        <div id="lb-pan-primary" class="lb-pan-layer">
+          <img id="lb-img-primary" class="lb-img" alt="" draggable="false" />
+        </div>
+        <div id="lb-primary-overlay" class="lb-pane-label hidden"></div>
+      </div>
+
+      <!-- Secondary Viewport (Compare Mode) -->
+      <div id="lb-viewport-compare" class="lb-viewport lb-viewport-compare hidden">
+        <div id="lb-pan-compare" class="lb-pan-layer">
+          <img id="lb-img-compare" class="lb-img" alt="" draggable="false" />
+        </div>
+        <div class="lb-compare-bar">
+          <span id="lb-compare-filename" class="lb-compare-filename"></span>
+          <button id="lb-compare-pick" class="btn btn-xs btn-emerald-outline">통과 토글</button>
+          <button id="lb-compare-pin" class="btn btn-xs btn-ghost" title="이 사진을 왼쪽 기준으로 고정">기준 전환</button>
+        </div>
+      </div>
+
+      <button id="lb-nav-next" class="lb-nav-btn lb-nav-next" title="다음 사진 (→)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="9 18 15 12 9 6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="lb-bottom">
+      <div class="lb-action-row">
+        <div class="lb-action-left">
+          <span id="lb-file-meta" class="lb-file-meta"></span>
+        </div>
+
+        <div class="lb-action-center">
+          <button id="lb-btn-pick" class="btn-pick-hero">
+            <span class="pick-check-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8">
+                <polyline points="20 6 9 17 4 12" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span id="lb-btn-pick-text">1차 통과에 넣기</span>
+            <kbd>Space</kbd>
+          </button>
+        </div>
+
+        <div class="lb-action-right">
+          <button id="lb-btn-next-round" class="btn btn-emerald btn-sm hidden">
+            <span id="lb-next-round-text">2차 선택으로 →</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="lb-filmstrip" class="lb-filmstrip"></div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="export-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>선택한 사진 내보내기</h2>
+        <button id="export-close" class="btn btn-ghost btn-icon-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="export-round-select">내보낼 차수 선택</label>
+          <select id="export-round-select" class="select-input full-width"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="export-target-path">저장할 폴더 (원본은 유지되며 복사됩니다)</label>
+          <div class="input-with-btn">
+            <input type="text" id="export-target-path" class="text-input" />
+            <button id="btn-pick-export-dir" class="btn btn-ghost">폴더 선택</button>
+          </div>
+        </div>
+
+        <label class="checkbox-block" id="export-raw-wrap">
+          <input type="checkbox" id="chk-export-raw" checked />
+          <div>
+            <strong>짝꿍 RAW 파일도 함께 복사</strong>
+            <span id="export-raw-hint" class="muted-text">동일한 파일명의 .CR3, .ARW, .NEF, .DNG 등</span>
+          </div>
+        </label>
+
+        <div id="export-result-box" class="export-result-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy-filenames" class="btn btn-ghost">파일명 목록 복사</button>
+        <div class="modal-footer-right">
+          <button id="btn-export-open-dir" class="btn btn-ghost hidden">내보낸 폴더 열기</button>
+          <button id="btn-export-run" class="btn btn-emerald">선택 사진 복사 시작</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help / Shortcuts Modal -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2>단축키 및 사용 가이드</h2>
+        <button id="help-close" class="btn btn-ghost btn-icon-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-group">
+          <h4>기본 탐색 및 셀렉</h4>
+          <div class="shortcut-row"><span>현재 차수 통과 넣기 / 해제</span><span><kbd>Space</kbd> 또는 <kbd>P</kbd></span></div>
+          <div class="shortcut-row"><span>크게 확대 보기 (라이트박스)</span><span><kbd>Enter</kbd> 또는 더블클릭</span></div>
+          <div class="shortcut-row"><span>사진 이동</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span></div>
+          <div class="shortcut-row"><span>실행 취소 / 다시 실행</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></span></div>
+          <div class="shortcut-row"><span>N차 셀렉 파일 저장 / 불러오기</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>L</kbd></span></div>
+          <div class="shortcut-row"><span>특정 차수로 바로 이동</span><span><kbd>1</kbd> ~ <kbd>9</kbd></span></div>
+        </div>
+        <div class="shortcut-group">
+          <h4>확대 뷰어 (라이트박스)</h4>
+          <div class="shortcut-row"><span>마우스 커서 기준 확대 / 축소</span><span>마우스 휠 / <kbd>+</kbd> <kbd>-</kbd></span></div>
+          <div class="shortcut-row"><span>100% 확대 ↔ 화면 맞춤 토글</span><span>이미지 더블클릭 또는 <kbd>Z</kbd></span></div>
+          <div class="shortcut-row"><span>화면 맞춤 초기화</span><span><kbd>0</kbd></span></div>
+          <div class="shortcut-row"><span>확대 상태에서 이동 (팬)</span><span>마우스 드래그</span></div>
+          <div class="shortcut-row"><span>2장 나란히 비교 모드</span><span><kbd>C</kbd></span></div>
+          <div class="shortcut-row"><span>뷰어 닫기</span><span><kbd>Esc</kbd></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
